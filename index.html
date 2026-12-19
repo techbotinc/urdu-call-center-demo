@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Urdu AI Call Center — Demo | Noor Clinic</title>
+<meta name="description" content="Phase 1 web-call demo: Urdu voice AI receptionist for a demo clinic. Tap Baat karein and talk in Urdu.">
+<style>
+  :root{
+    --bg:#f4f6f5; --card:#ffffff; --ink:#14201c; --muted:#5b6b65;
+    --teal:#0b6e5d; --teal-dark:#084f42; --teal-soft:#e3f2ee;
+    --red:#c62828; --red-soft:#fdecec; --amber:#8a5a00; --amber-soft:#fff4d6;
+    --border:#dde5e1; --radius:18px;
+    --shadow:0 8px 28px rgba(10,40,33,.10);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Nastaliq Urdu",sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.5;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+  header{text-align:center;padding:14px 0 6px}
+  .badge{
+    display:inline-block;background:var(--teal-soft);color:var(--teal-dark);
+    font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    padding:5px 12px;border-radius:999px;
+  }
+  h1{font-size:28px;margin:12px 0 4px;line-height:1.25}
+  .urdu{font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic",serif}
+  .subtitle{color:var(--muted);margin:0;font-size:15px}
+  .card{
+    background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:20px;margin-top:18px;
+  }
+  .clinic-head{display:flex;align-items:center;gap:14px}
+  .clinic-icon{
+    width:52px;height:52px;flex:0 0 52px;border-radius:14px;background:var(--teal);
+    display:flex;align-items:center;justify-content:center;color:#fff;
+  }
+  .clinic-head h2{margin:0;font-size:20px}
+  .clinic-head p{margin:2px 0 0;color:var(--muted);font-size:14px}
+  .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .info{background:var(--bg);border-radius:12px;padding:12px}
+  .info .label{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .info .value{font-size:15px;font-weight:600;margin-top:2px}
+  .info .value .urdu{font-weight:400}
+  @media (max-width:420px){.info-grid{grid-template-columns:1fr 1fr}}
+
+  .call-area{text-align:center;padding:8px 0 2px}
+  .status-line{min-height:26px;font-size:15px;color:var(--muted);margin:4px 0 14px}
+  .status-line strong{color:var(--teal-dark)}
+  .timer{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+  .pulse-wrap{position:relative;width:104px;height:104px;margin:0 auto}
+  .pulse{
+    position:absolute;inset:0;border-radius:50%;background:var(--teal-soft);
+    opacity:0;transform:scale(.8);
+  }
+  .in-call .pulse{animation:pulse 1.8s ease-out infinite}
+  @keyframes pulse{0%{opacity:.9;transform:scale(.82)}100%{opacity:0;transform:scale(1.25)}}
+  .call-btn{
+    position:relative;width:104px;height:104px;border-radius:50%;border:none;cursor:pointer;
+    background:var(--teal);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    box-shadow:0 10px 24px rgba(11,110,93,.35);transition:background .2s,transform .1s;
+    font-family:inherit;
+  }
+  .call-btn:active{transform:scale(.96)}
+  .call-btn .btn-urdu{font-size:17px;line-height:1.4}
+  .call-btn .btn-en{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.9}
+  .in-call .call-btn{background:var(--red);box-shadow:0 10px 24px rgba(198,40,40,.35)}
+  .in-call .call-btn svg{transform:rotate(135deg)}
+  .call-btn svg{transition:transform .25s}
+  .hint{color:var(--muted);font-size:13px;margin:14px 8px 0}
+
+  .notice{
+    display:none;border-radius:12px;padding:12px 14px;font-size:14px;margin-top:14px;text-align:left;
+  }
+  .notice.show{display:block}
+  .notice.warn{background:var(--amber-soft);color:var(--amber)}
+  .notice.error{background:var(--red-soft);color:var(--red)}
+
+  .transcript{display:none;margin-top:18px;text-align:left}
+  .transcript.show{display:block}
+  .transcript h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+  .turns{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow-y:auto;padding:2px}
+  .turn{max-width:86%;padding:10px 14px;border-radius:16px;font-size:16px;line-height:1.9}
+  .turn .who{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.4;margin-bottom:2px}
+  .turn.agent{align-self:flex-start;background:var(--teal-soft);border-bottom-left-radius:4px}
+  .turn.agent .who{color:var(--teal-dark)}
+  .turn.caller{align-self:flex-end;background:#eef1f0;border-bottom-right-radius:4px}
+  .turn.caller .who{color:var(--muted);text-align:right}
+  .turn.interim{opacity:.55;font-style:italic}
+  .turn p{margin:0}
+  .empty-note{color:var(--muted);font-size:14px;text-align:center;padding:10px 0}
+
+  .text-row{display:none;gap:8px;margin-top:14px}
+  .text-row.show{display:flex}
+  .text-row input{
+    flex:1;min-width:0;padding:12px 14px;border:1px solid var(--border);border-radius:12px;
+    font-size:16px;font-family:inherit;background:#fff;color:var(--ink);
+  }
+  .text-row button{
+    padding:12px 18px;border:none;border-radius:12px;background:var(--teal);color:#fff;
+    font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;
+  }
+  .text-row button:disabled{opacity:.5}
+
+  details.settings{margin-top:18px}
+  details.settings summary{
+    cursor:pointer;font-weight:700;font-size:15px;color:var(--teal-dark);
+    list-style:none;display:flex;align-items:center;gap:8px;
+  }
+  details.settings summary::-webkit-details-marker{display:none}
+  .settings-body{margin-top:12px;font-size:14px;color:var(--muted)}
+  .settings-body p{margin:0 0 10px}
+  .key-row{display:flex;gap:8px;flex-wrap:wrap}
+  .key-row input{
+    flex:1;min-width:200px;padding:11px 12px;border:1px solid var(--border);border-radius:12px;
+    font-size:14px;font-family:ui-monospace,monospace;background:#fff;color:var(--ink);
+  }
+  .key-row button{
+    padding:11px 16px;border-radius:12px;border:1px solid var(--teal);cursor:pointer;
+    font-weight:700;font-size:14px;font-family:inherit;background:#fff;color:var(--teal-dark);
+  }
+  .key-row button.primary{background:var(--teal);color:#fff}
+  .brain-status{margin-top:10px;font-weight:600;color:var(--ink)}
+  .brain-status .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#b0b8b4;margin-right:7px;vertical-align:1px}
+  .brain-status.gemini .dot{background:var(--teal)}
+
+  .demo-note{
+    margin-top:18px;background:var(--amber-soft);color:#5f4200;border-radius:var(--radius);
+    padding:16px 18px;font-size:14px;
+  }
+  .demo-note strong{display:block;margin-bottom:4px}
+  footer{text-align:center;color:var(--muted);font-size:13px;margin-top:22px}
+  .try-list{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:14px}
+  .try-list li{margin:4px 0}
+  .try-list .urdu{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="badge">Phase 1 Demo</span>
+    <h1>Urdu AI Call Center</h1>
+    <p class="subtitle">AI receptionist jo Urdu me call uthaye — appointment, timing, fees, sab kuch.</p>
+  </header>
+
+  <section class="card" aria-label="Demo clinic">
+    <div class="clinic-head">
+      <div class="clinic-icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg>
+      </div>
+      <div>
+        <h2>Noor Clinic <span class="urdu" dir="rtl">(نور کلینک)</span></h2>
+        <p>Demo clinic — Dr. Ahmed Khan, General Physician</p>
+      </div>
+    </div>
+    <div class="info-grid">
+      <div class="info"><div class="label">Timings</div><div class="value">Mon–Sat, 9 AM – 9 PM</div></div>
+      <div class="info"><div class="label">Checkup Fee</div><div class="value">Rs 1,000</div></div>
+      <div class="info"><div class="label">Location</div><div class="value">Main Bazaar Road, Kohat</div></div>
+      <div class="info"><div class="label">Sunday</div><div class="value">Closed <span class="urdu" dir="rtl">(بند)</span></div></div>
+    </div>
+
+    <div class="call-area" id="callArea">
+      <p class="status-line" id="statusLine">Call shuru karne ke liye button dabayein</p>
+      <div class="pulse-wrap">
+        <div class="pulse" aria-hidden="true"></div>
+        <button class="call-btn" id="callBtn" type="button" aria-label="Baat karein — start call">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.4 21 3 13.6 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.24.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z"/></svg>
+          <span class="btn-urdu urdu" id="callBtnUrdu">بات کریں</span>
+          <span class="btn-en" id="callBtnEn">Baat karein</span>
+        </button>
+      </div>
+      <p class="hint" id="callHint">Mic ki ijazat mange to <strong>Allow</strong> dabayein, phir Urdu me bolein.</p>
+      <div class="notice warn" id="supportNotice" role="status"></div>
+      <div class="notice error" id="errorNotice" role="alert"></div>
+    </div>
+
+    <div class="transcript" id="transcriptBox">
+      <h3>Conversation</h3>
+      <div class="turns" id="turns" aria-live="polite">
+        <div class="empty-note" id="emptyNote">Baat cheet yahan nazar aayegi.</div>
+      </div>
+      <form class="text-row" id="textRow">
+        <input id="textInput" type="text" dir="auto" autocomplete="off"
+               placeholder="Yahan likh kar bhi baat kar sakte hain…" aria-label="Type your message">
+        <button type="submit" id="sendBtn">Bhejein</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Try saying">
+    <h2 style="margin:0;font-size:17px">Ye keh kar dekhein</h2>
+    <ul class="try-list">
+      <li><span class="urdu" dir="rtl">السلام علیکم، مجھے اپائنٹمنٹ چاہیے</span></li>
+      <li><span class="urdu" dir="rtl">کلینک کب کھلتا ہے؟</span></li>
+      <li><span class="urdu" dir="rtl">فیس کتنی ہے؟</span></li>
+      <li><span class="urdu" dir="rtl">کلینک کہاں ہے؟</span></li>
+    </ul>
+  </section>
+
+  <section class="card" aria-label="Settings">
+    <details class="settings" id="settingsBox">
+      <summary>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings — Gemini API key (optional)
+      </summary>
+      <div class="settings-body">
+        <p>Demo baghair key ke bhi chalta hai (built-in receptionist). Agar apni <strong>muft Gemini API key</strong> dal dein to AI aur zyada samajhdari se jawab degi.</p>
+        <p>Key sirf is browser me save hoti hai (localStorage) aur sirf Google ko bheji jati hai — hamare pas nahi aati. Muft key <strong>aistudio.google.com</strong> se milti hai.</p>
+        <div class="key-row">
+          <input id="keyInput" type="password" placeholder="Gemini API key yahan paste karein" autocomplete="off" aria-label="Gemini API key">
+          <button type="button" class="primary" id="saveKeyBtn">Save</button>
+          <button type="button" id="clearKeyBtn">Hata dein</button>
+        </div>
+        <p class="brain-status" id="brainStatus"><span class="dot"></span><span id="brainStatusText">Built-in receptionist (baghair key)</span></p>
+      </div>
+    </details>
+  </section>
+
+  <div class="demo-note">
+    <strong>Ye sirf demo hai</strong>
+    Ye Phase 1 web demo hai — browser se baat hoti hai, asal phone number nahi hai.
+    Phase 2 me asal Pakistani number (SIP trunk) lagega, phir log aam phone call se AI se baat karenge.
+    Demo clinic, doctor aur fees farzi hain.
+  </div>
+
+  <footer>Urdu AI Call Center — Phase 1 Demo</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- Clinic info (single source of truth) ---------------- */
+  var CLINIC = {
+    nameUr: "نور کلینک",
+    doctorUr: "ڈاکٹر احمد خان",
+    timingsUr: "کلینک پیر سے ہفتے تک، صبح نو بجے سے رات نو بجے تک کھلا ہوتا ہے۔ اتوار کو بند ہوتا ہے۔",
+    feeUr: "چیک اپ کی فیس ایک ہزار روپے ہے۔",
+    locationUr: "کلینک مین بازار روڈ، کوہاٹ پر ہے۔"
+  };
+
+  /* ---------------- Elements ---------------- */
+  var $ = function(id){ return document.getElementById(id); };
+  var callArea = $("callArea"), callBtn = $("callBtn"),
+      callBtnUrdu = $("callBtnUrdu"), callBtnEn = $("callBtnEn"),
+      statusLine = $("statusLine"), callHint = $("callHint"),
+      supportNotice = $("supportNotice"), errorNotice = $("errorNotice"),
+      transcriptBox = $("transcriptBox"), turnsEl = $("turns"),
+      emptyNote = $("emptyNote"),
+      textRow = $("textRow"), textInput = $("textInput"), sendBtn = $("sendBtn"),
+      keyInput = $("keyInput"), brainStatus = $("brainStatus"),
+      brainStatusText = $("brainStatusText");
+
+  /* ---------------- State ---------------- */
+  var inCall = false, speaking = false, thinking = false, listening = false;
+  var callStart = 0, timerInt = null;
+  var recognition = null, interimEl = null;
+  var history = []; // {role:'user'|'model', text}
+  var booking = { step: null, name: "", day: "", time: "" };
+
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var srSupported = !!SR;
+  var ttsSupported = "speechSynthesis" in window;
+
+  if (!srSupported) {
+    supportNotice.textContent = "Is browser me awaz sunne ki sahulat nahi hai (Chrome istemal karein). Fikr na karein — neeche likh kar baat kar sakte hain, jawab awaz me milega.";
+    supportNotice.classList.add("show");
+    callHint.textContent = "Button dabayein, phir neeche likh kar baat karein.";
+  }
+  if (!ttsSupported) {
+    supportNotice.textContent = (supportNotice.textContent ? supportNotice.textContent + " " : "") +
+      "Is browser me awaz bolne ki sahulat bhi nahi — jawab sirf screen par nazar aayega.";
+    supportNotice.classList.add("show");
+  }
+
+  /* ---------------- Gemini key ---------------- */
+  var KEY_STORE = "urdu-call-center-gemini-key";
+  function getKey(){ try { return localStorage.getItem(KEY_STORE) || ""; } catch(e){ return ""; } }
+  function refreshBrainStatus(){
+    if (getKey()) {
+      brainStatus.classList.add("gemini");
+      brainStatusText.textContent = "Gemini AI (aap ki key istemal ho rahi hai)";
+    } else {
+      brainStatus.classList.remove("gemini");
+      brainStatusText.textContent = "Built-in receptionist (baghair key)";
+    }
+  }
+  if (getKey()) keyInput.value = getKey();
+  refreshBrainStatus();
+
+  $("saveKeyBtn").addEventListener("click", function(){
+    var v = keyInput.value.trim();
+    try {
+      if (v) localStorage.setItem(KEY_STORE, v); else localStorage.removeItem(KEY_STORE);
+    } catch(e){}
+    refreshBrainStatus();
+    brainStatusText.textContent = v ? "Key save ho gayi — Gemini AI istemal hoga" : "Key hata di gayi — built-in receptionist istemal hoga";
+  });
+  $("clearKeyBtn").addEventListener("click", function(){
+    keyInput.value = "";
+    try { localStorage.removeItem(KEY_STORE); } catch(e){}
+    refreshBrainStatus();
+  });
+
+  /* ---------------- Transcript UI ---------------- */
+  function addTurn(who, text){
+    if (emptyNote) { emptyNote.remove(); emptyNote = null; }
+    var div = document.createElement("div");
+    div.className = "turn " + who;
+    var label = document.createElement("span");
+    label.className = "who";
+    label.textContent = who === "agent" ? "Receptionist (AI)" : "Aap (Caller)";
+    var p = document.createElement("p");
+    p.className = "urdu";
+    p.dir = "auto";
+    p.textContent = text;
+    div.appendChild(label); div.appendChild(p);
+    turnsEl.appendChild(div);
+    turnsEl.scrollTop = turnsEl.scrollHeight;
+    return div;
+  }
+  function showInterim(text){
+    if (!interimEl) {
+      if (emptyNote) { emptyNote.remove(); emptyNote = null; }
+      interimEl = document.createElement("div");
+      interimEl.className = "turn caller interim";
+      interimEl.innerHTML = '<span class="who">Sun rahi hun…</span><p class="urdu" dir="auto"></p>';
+      turnsEl.appendChild(interimEl);
+    }
+    interimEl.querySelector("p").textContent = text;
+    turnsEl.scrollTop = turnsEl.scrollHeight;
+  }
+  function clearInterim(){ if (interimEl) { interimEl.remove(); interimEl = null; } }
+
+  function setStatus(html){ statusLine.innerHTML = html; }
+  function timerText(){
+    var s = Math.floor((Date.now() - callStart) / 1000);
+    var m = Math.floor(s / 60); s = s % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+  }
+  function statusWithTimer(text){
+    setStatus('<span class="timer">' + timerText() + '</span> &nbsp;·&nbsp; <strong>' + text + '</strong>');
+  }
+
+  /* ---------------- Speech synthesis ---------------- */
+  var urduVoice = null;
+  function pickVoice(){
+    if (!ttsSupported) return;
+    var voices = speechSynthesis.getVoices() || [];
+    urduVoice =
+      voices.filter(function(v){ return /^ur([-_]|$)/i.test(v.lang); })[0] ||
+      voices.filter(function(v){ return /urdu/i.test(v.name); })[0] ||
+      null;
+  }
+  if (ttsSupported) {
+    pickVoice();
+    if (typeof speechSynthesis.onvoiceschanged !== "undefined") {
+      speechSynthesis.onvoiceschanged = pickVoice;
+    }
+  }
+
+  function speak(text, done){
+    addTurn("agent", text);
+    history.push({ role: "model", text: text });
+    if (!ttsSupported) { if (done) done(); return; }
+    speaking = true;
+    stopListening();
+    statusWithTimer("Bol rahi hun…");
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "ur-PK";
+    if (urduVoice) u.voice = urduVoice;
+    u.rate = 0.95;
+    var finished = false;
+    function finish(){
+      if (finished) return; finished = true;
+      speaking = false;
+      if (done) done();
+    }
+    u.onend = finish;
+    u.onerror = finish;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+    // Safety: some browsers never fire onend for long text.
+    setTimeout(finish, Math.max(4000, text.length * 220));
+  }
+
+  /* ---------------- Speech recognition ---------------- */
+  function startListening(){
+    if (!inCall || !srSupported || speaking || thinking || listening) return;
+    try {
+      recognition = new SR();
+      recognition.lang = "ur-PK";
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = function(){
+        listening = true;
+        statusWithTimer("Sun rahi hun — bolein");
+      };
+      recognition.onresult = function(ev){
+        var interim = "", finalText = "";
+        for (var i = ev.resultIndex; i < ev.results.length; i++) {
+          var t = ev.results[i][0].transcript;
+          if (ev.results[i].isFinal) finalText += t; else interim += t;
+        }
+        if (interim) showInterim(interim);
+        if (finalText.trim()) {
+          clearInterim();
+          handleUserText(finalText.trim());
+        }
+      };
+      recognition.onerror = function(ev){
+        listening = false;
+        clearInterim();
+        if (!inCall) return;
+        if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+          errorNotice.textContent = "Mic ki ijazat nahi mili. Browser ki settings me is site ke liye microphone Allow karein, ya neeche likh kar baat karein.";
+          errorNotice.classList.add("show");
+          statusWithTimer("Mic band hai — likh kar baat karein");
+          textInput.focus();
+        } else if (ev.error === "no-speech" || ev.error === "aborted") {
+          restartSoon();
+        } else if (ev.error === "network") {
+          errorNotice.textContent = "Awaz pehchanne ke liye internet chahiye aur abhi masla aa raha hai. Likh kar baat kar sakte hain.";
+          errorNotice.classList.add("show");
+          restartSoon(2500);
+        } else {
+          restartSoon();
+        }
+      };
+      recognition.onend = function(){
+        listening = false;
+        clearInterim();
+        if (inCall && !speaking && !thinking) restartSoon(350);
+      };
+      recognition.start();
+    } catch(e) {
+      listening = false;
+      restartSoon(800);
+    }
+  }
+  var restartTimer = null;
+  function restartSoon(ms){
+    if (!inCall || !srSupported) return;
+    clearTimeout(restartTimer);
+    restartTimer = setTimeout(startListening, ms || 500);
+  }
+  function stopListening(){
+    clearTimeout(restartTimer);
+    if (recognition && listening) {
+      try { recognition.abort(); } catch(e){}
+    }
+    listening = false;
+    clearInterim();
+  }
+
+  /* ---------------- Rule-based Urdu receptionist ---------------- */
+  var DAYS = [
+    ["پیر", "peer", "monday"], ["منگل", "mangal", "tuesday"],
+    ["بدھ", "budh", "wednesday"], ["جمعرات", "jumeraat", "thursday"],
+    ["جمعہ", "jumma", "friday"], ["ہفتہ", "hafta", "saturday"],
+    ["اتوار", "itwaar", "itwar", "sunday"]
+  ];
+  function has(text, words){
+    var t = text.toLowerCase();
+    return words.some(function(w){ return t.indexOf(w.toLowerCase()) !== -1; });
+  }
+  function extractDay(text){
+    var t = text.toLowerCase().replace(/کلینک/g, "");
+    if (has(t, ["آج", "aaj", "today"])) return "آج";
+    if (has(t, ["کل", "kal", "tomorrow"])) return "کل";
+    if (has(t, ["پرسوں", "parson"])) return "پرسوں";
+    for (var i = 0; i < DAYS.length; i++) {
+      if (has(t, DAYS[i])) return DAYS[i][0];
+    }
+    return "";
+  }
+  function extractTime(text){
+    var t = text.toLowerCase();
+    var m = t.match(/(\d{1,2})\s*(بجے|baje|:\d{2})?/);
+    var period = "";
+    if (has(t, ["صبح", "subah", "morning"])) period = "صبح";
+    else if (has(t, ["دوپہر", "dopahar", "afternoon"])) period = "دوپہر";
+    else if (has(t, ["شام", "shaam", "sham", "evening"])) period = "شام";
+    else if (has(t, ["رات", "raat", "night"])) period = "رات";
+    var urduNums = {"ایک":"1","دو":"2","تین":"3","چار":"4","پانچ":"5","چھ":"6","سات":"7","آٹھ":"8","نو":"9","دس":"10","گیارہ":"11","بارہ":"12"};
+    var num = m && m[1] ? m[1] : "";
+    if (!num) {
+      for (var k in urduNums) { if (t.indexOf(k) !== -1) { num = urduNums[k]; break; } }
+    }
+    if (num && parseInt(num, 10) >= 1 && parseInt(num, 10) <= 12) {
+      return (period ? period + " " : "") + num + " بجے";
+    }
+    if (period) return period;
+    return "";
+  }
+  function cleanName(text){
+    var n = text.trim()
+      .replace(/میرا نام/g, "").replace(/میں ہوں/g, "").replace(/ہے$/g, "")
+      .replace(/mera naam/gi, "").replace(/my name is/gi, "")
+      .replace(/[۔.,!?؟]+$/g, "").trim();
+    return n || text.trim();
+  }
+  function isYes(text){
+    return has(text, ["ہاں", "جی ہاں", "جی", "ٹھیک ہے", "درست", "yes", "haan", "theek", "ok", "اوکے", "کر دیں", "کر دو"]);
+  }
+  function isNo(text){
+    return has(text, ["نہیں", "نہ", "no", "nahi", "galat", "غلط", "بدل"]);
+  }
+
+  function ruleBrain(text){
+    var t = text.toLowerCase();
+
+    // Booking flow steps first (so answers are captured).
+    if (booking.step === "name") {
+      booking.name = cleanName(text);
+      booking.step = "day";
+      return "شکریہ " + booking.name + " صاحب۔ آپ کس دن آنا چاہیں گے؟";
+    }
+    if (booking.step === "day") {
+      var d = extractDay(text);
+      if (!d) return "معذرت، دن سمجھ نہیں آیا۔ آج، کل، یا ہفتے کے کسی دن کا نام بتائیں۔";
+      if (d === "اتوار") return "اتوار کو کلینک بند ہوتا ہے۔ کوئی اور دن بتائیں، پیر سے ہفتے تک۔";
+      booking.day = d;
+      booking.step = "time";
+      return "ٹھیک ہے، " + d + "۔ کس وقت آنا چاہیں گے؟ صبح نو سے رات نو کے درمیان بتائیں۔";
+    }
+    if (booking.step === "time") {
+      var tm = extractTime(text);
+      if (!tm) return "وقت سمجھ نہیں آیا۔ مثلاً کہیں: شام پانچ بجے۔";
+      booking.time = tm;
+      booking.step = "confirm";
+      return booking.name + " صاحب، آپ کی اپائنٹمنٹ " + booking.day + "، " + booking.time +
+             " پر رکھ دوں؟ جی ہاں یا نہیں کہیں۔";
+    }
+    if (booking.step === "confirm") {
+      if (isYes(text)) {
+        var done = "بہت شکریہ! " + booking.name + " صاحب، آپ کی اپائنٹمنٹ " + booking.day + " " +
+                   booking.time + " پر بک ہو گئی ہے۔ وقت پر تشریف لائیں۔";
+        booking = { step: null, name: "", day: "", time: "" };
+        return done + " اور کوئی خدمت؟";
+      }
+      if (isNo(text)) {
+        booking = { step: null, name: "", day: "", time: "" };
+        return "کوئی بات نہیں، اپائنٹمنٹ نہیں رکھی۔ اور کوئی خدمت؟";
+      }
+      return "براہ کرم جی ہاں یا نہیں میں جواب دیں۔";
+    }
+
+    // Intents
+    if (has(t, ["اپائنٹمنٹ", "appointment", "بک", "book", "وقت لینا", "نمبر لگ", "دکھانا", "چیک اپ کرانا", "ملنا ہے", "ملاقات"])) {
+      booking.step = "name";
+      // Try to grab day/time if already mentioned.
+      var dd = extractDay(text), tt = extractTime(text);
+      if (dd && dd !== "اتوار") booking.day = dd;
+      if (tt) booking.time = tt;
+      return "جی ضرور، اپائنٹمنٹ بک کر دیتی ہوں۔ پہلے اپنا نام بتائیں۔";
+    }
+    if (has(t, ["فیس", "fee", "کتنے پیسے", "kitne paise", "چارج", "قیمت", "charges"])) {
+      return CLINIC.feeUr + " کیا آپ اپائنٹمنٹ بک کرنا چاہیں گے؟";
+    }
+    if (has(t, ["کہاں", "kahan", "پتہ", "pata", "location", "ایڈریس", "address", "راستہ"])) {
+      return CLINIC.locationUr + " اور کوئی خدمت؟";
+    }
+    if (has(t, ["وقت", "waqt", "کھلتا", "کھلا", "بند", "timing", "timings", "اوقات", "کب آؤں", "کب آئیں"])) {
+      return CLINIC.timingsUr + " کیا اپائنٹمنٹ بک کر دوں؟";
+    }
+    if (has(t, ["ڈاکٹر", "doctor", "معالج"])) {
+      return "ہمارے ڈاکٹر " + CLINIC.doctorUr + " ہیں، جنرل فزیشن۔ کیا اپائنٹمنٹ بک کر دوں؟";
+    }
+    if (has(t, ["اتوار", "sunday"])) {
+      return "اتوار کو کلینک بند ہوتا ہے۔ پیر سے ہفتے تک صبح نو سے رات نو بجے تک کھلا ہے۔";
+    }
+    if (has(t, ["اللہ حافظ", "خدا حافظ", "allah hafiz", "bye", "شکریہ", "shukriya", "thank"])) {
+      return "آپ کا شکریہ۔ اللہ حافظ، اپنا خیال رکھیے گا۔";
+    }
+    if (has(t, ["السلام", "سلام", "salam", "hello", "ہیلو", "ہائے"])) {
+      return "وعلیکم السلام! " + CLINIC.nameUr + " میں خوش آمدید۔ میں آپ کی کیا خدمت کر سکتی ہوں؟ اپائنٹمنٹ، اوقات یا فیس؟";
+    }
+    if (has(t, ["بخار", "درد", "بیمار", "طبیعت", "دوائی", "دوا"])) {
+      return "اللہ آپ کو صحت دے۔ بہتر ہے ڈاکٹر صاحب کو دکھا لیں۔ کیا میں آپ کی اپائنٹمنٹ بک کر دوں؟";
+    }
+    if (has(t, ["ایمرجنسی", "emergency", "حادثہ", "خون"])) {
+      return "ایمرجنسی کی صورت میں فوراً قریبی ہسپتال جائیں یا ریسکیو ایک ایک دو دو پر کال کریں۔";
+    }
+    return "معذرت، یہ بات سمجھ نہیں آئی۔ میں اپائنٹمنٹ بک کر سکتی ہوں، اوقات، فیس اور پتہ بتا سکتی ہوں۔ آپ کیا چاہیں گے؟";
+  }
+
+  /* ---------------- Gemini brain ---------------- */
+  var SYSTEM_PROMPT =
+    "You are the polite female Urdu receptionist of Noor Clinic (نور کلینک), a demo clinic. " +
+    "Clinic info: Doctor is Dr. Ahmed Khan (ڈاکٹر احمد خان), general physician. " +
+    "Timings: Monday to Saturday, 9 AM to 9 PM. Sunday closed. " +
+    "Checkup fee: Rs 1,000. Location: Main Bazaar Road, Kohat. " +
+    "Your job: greet callers, book appointments (ask name, then day, then time, then confirm), " +
+    "and answer timing, fee, location and doctor questions from the info above. " +
+    "Always reply in Urdu script, in 1-2 short spoken sentences, like a real phone call. " +
+    "Never use long paragraphs, lists, markdown, or English except names. " +
+    "If asked something outside clinic info, politely say you can help with appointments, timings, fee and location. " +
+    "For emergencies, tell the caller to go to the nearest hospital or call Rescue 1122. " +
+    "Never give medical diagnosis or medicine advice; suggest seeing the doctor.";
+
+  function geminiBrain(userText){
+    var key = getKey();
+    var contents = history.slice(-12).map(function(h){
+      return { role: h.role, parts: [{ text: h.text }] };
+    });
+    contents.push({ role: "user", parts: [{ text: userText }] });
+    var body = {
+      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+      contents: contents,
+      generationConfig: { temperature: 0.7, maxOutputTokens: 220 }
+    };
+    function call(model){
+      return fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify(body)
+      }).then(function(r){
+        if (!r.ok) {
+          return r.text().then(function(txt){
+            var err = new Error("Gemini HTTP " + r.status);
+            err.status = r.status; err.body = txt;
+            throw err;
+          });
+        }
+        return r.json();
+      }).then(function(data){
+        var parts = (((data.candidates || [])[0] || {}).content || {}).parts || [];
+        var text = parts.map(function(p){ return p.text || ""; }).join("").trim();
+        if (!text) throw new Error("Empty Gemini reply");
+        return text;
+      });
+    }
+    return call("gemini-2.5-flash").catch(function(e){
+      if (e.status === 404 || e.status === 400) return call("gemini-2.0-flash");
+      throw e;
+    });
+  }
+
+  /* ---------------- Conversation flow ---------------- */
+  function handleUserText(text){
+    if (!inCall || !text) return;
+    stopListening();
+    addTurn("caller", text);
+    thinking = true;
+    statusWithTimer("Soch rahi hun…");
+    sendBtn.disabled = true;
+
+    function reply(replyText){
+      thinking = false;
+      sendBtn.disabled = false;
+      if (!inCall) return;
+      speak(replyText, function(){
+        if (inCall) {
+          if (srSupported) startListening();
+          else statusWithTimer("Likh kar baat karein");
+        }
+      });
+    }
+
+    if (getKey()) {
+      geminiBrain(text).then(reply).catch(function(){
+        // Fall back to built-in brain so the call never dies.
+        errorNotice.textContent = "Gemini se jawab nahi mila (key ya internet check karein) — built-in receptionist jawab de rahi hai.";
+        errorNotice.classList.add("show");
+        history.push({ role: "user", text: text });
+        reply(ruleBrain(text));
+      });
+    } else {
+      history.push({ role: "user", text: text });
+      setTimeout(function(){ reply(ruleBrain(text)); }, 350);
+    }
+  }
+
+  /* ---------------- Call start / end ---------------- */
+  function startCall(){
+    inCall = true;
+    history = [];
+    booking = { step: null, name: "", day: "", time: "" };
+    turnsEl.innerHTML = "";
+    emptyNote = null;
+    errorNotice.classList.remove("show");
+    transcriptBox.classList.add("show");
+    textRow.classList.add("show");
+    callArea.classList.add("in-call");
+    callBtnUrdu.textContent = "کال ختم کریں";
+    callBtnEn.textContent = "End call";
+    callBtn.setAttribute("aria-label", "End call");
+    callHint.textContent = srSupported
+      ? "Urdu me bolein. Jawab ke baad khud sunna shuru ho jayegi. Likh kar bhi baat kar sakte hain."
+      : "Neeche likh kar baat karein, jawab awaz me milega.";
+    callStart = Date.now();
+    clearInterval(timerInt);
+    timerInt = setInterval(function(){
+      if (inCall && !speaking && !thinking && !listening) statusWithTimer(srSupported ? "Sunne ke liye tayyar" : "Likh kar baat karein");
+      else if (inCall && listening) statusWithTimer("Sun rahi hun — bolein");
+    }, 1000);
+    statusWithTimer("Call mil rahi hai…");
+    // Unlock TTS inside the user gesture (mobile browsers require it).
+    speak("السلام علیکم! " + CLINIC.nameUr + " میں خوش آمدید۔ میں آپ کی کیا خدمت کر سکتی ہوں؟", function(){
+      if (!inCall) return;
+      if (srSupported) startListening();
+      else { statusWithTimer("Likh kar baat karein"); textInput.focus(); }
+    });
+  }
+
+  function endCall(){
+    inCall = false;
+    speaking = false; thinking = false;
+    stopListening();
+    if (ttsSupported) speechSynthesis.cancel();
+    clearInterval(timerInt);
+    callArea.classList.remove("in-call");
+    callBtnUrdu.textContent = "بات کریں";
+    callBtnEn.textContent = "Baat karein";
+    callBtn.setAttribute("aria-label", "Baat karein — start call");
+    callHint.textContent = srSupported
+      ? "Mic ki ijazat mange to Allow dabayein, phir Urdu me bolein."
+      : "Button dabayein, phir neeche likh kar baat karein.";
+    setStatus("Call khatm ho gayi. Dobara baat karne ke liye button dabayein.");
+    addTurn("agent", "کال ختم ہو گئی۔ اللہ حافظ۔");
+  }
+
+  callBtn.addEventListener("click", function(){
+    if (inCall) endCall(); else startCall();
+  });
+
+  textRow.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var v = textInput.value.trim();
+    if (!v || !inCall || thinking) return;
+    textInput.value = "";
+    handleUserText(v);
+  });
+})();
+</script>
+</body>
+</html>
